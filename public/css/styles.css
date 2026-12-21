@@ -478,6 +478,27 @@ button, select, input, textarea {
   font-weight: 700;
 }
 
+.home-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.home-footer a {
+  color: #fde047;
+  text-decoration: none;
+}
+
+.home-footer a:hover {
+  text-decoration: underline;
+}
+
 /* ================= GAME SCREEN ================= */
 .game-shell {
   width: 100%;
