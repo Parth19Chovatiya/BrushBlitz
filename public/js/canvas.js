@@ -472,7 +472,7 @@ export class DrawingCanvas {
     this.onEmitOp?.({ type: 'undo' });
   }
 
-  downloadPNG(filename = 'scribble-drawing.png') {
+  downloadPNG(filename = 'sccribble-drawing.png') {
     const a = document.createElement('a');
     a.href = this.canvas.toDataURL('image/png');
     a.download = filename;

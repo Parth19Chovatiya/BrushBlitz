@@ -203,5 +203,5 @@ wss.on('connection', (ws, req, url) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Scribble.io server running at http://localhost:${PORT}`);
+  console.log(`Sccribble server running at http://localhost:${PORT}`);
 });

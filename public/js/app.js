@@ -531,7 +531,7 @@ document.querySelectorAll('.emoji-btn').forEach((btn) => {
 
 el('btn-save-png').addEventListener('click', () => {
   const safe = (state.lastRevealWord || 'drawing').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
-  canvasEngine.downloadPNG(`scribble-${safe}.png`);
+  canvasEngine.downloadPNG(`sccribble-${safe}.png`);
   showToast('Saved drawing as PNG!', 'success');
 });
 
