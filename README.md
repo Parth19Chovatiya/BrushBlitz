@@ -1,6 +1,8 @@
 # scribble.io 🎨
 
-A fast, responsive, real-time multiplayer drawing and guessing party game inspired by skribbl.io — built for **PC, tablet, and mobile**, with **local Node.js** and **Cloudflare Workers + Durable Objects** global deployment.
+A fast, responsive, real-time multiplayer drawing and guessing party game inspired by skribbl.io — built for **PC, tablet, and mobile**, hosted globally on **Cloudflare Workers + Durable Objects**.
+
+🌐 **Live Demo:** https://scribble-io.godfather-douarena.workers.dev
 
 ## Features
 
