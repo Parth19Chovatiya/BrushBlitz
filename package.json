@@ -1,0 +1,15 @@
+{
+  "name": "scribble-io",
+  "version": "2.0.0",
+  "description": "Real-time multiplayer drawing and guessing game inspired by skribbl.io — runs locally on Node.js or globally on Cloudflare Workers + Durable Objects",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "ws": "^8.18.3"
+  }
+}
