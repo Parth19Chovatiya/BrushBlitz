@@ -177,6 +177,9 @@
               <span id="drawer-cursor-name" class="cursor-name"></span>
             </div>
 
+            <!-- Live local brush/eraser size ring -->
+            <div id="tool-size-cursor" class="tool-size-cursor hidden" aria-hidden="true"></div>
+
             <div id="reaction-bar" class="reaction-bar hidden">
               <button id="btn-like" class="react-btn like" title="Like drawing">👍 <span id="like-count">0</span></button>
               <button id="btn-dislike" class="react-btn dislike" title="Dislike drawing">👎 <span id="dislike-count">0</span></button>
@@ -361,12 +364,18 @@
             <div id="palette-grid" class="palette-grid"></div>
 
             <div class="tools-group">
-              <button class="tool-btn active" data-tool="brush" title="Brush (B)">🖌</button>
-              <button class="tool-btn" data-tool="fill" title="Fill Bucket (F)">🪣</button>
-              <button class="tool-btn" data-tool="eraser" title="Eraser (E)">🧽</button>
-              <button class="tool-btn shape-tool" data-tool="line" title="Line (L)">╱</button>
-              <button class="tool-btn shape-tool" data-tool="rect" title="Rectangle (R)">▭</button>
-              <button class="tool-btn shape-tool" data-tool="circle" title="Circle / Oval (O)">◯</button>
+              <button class="tool-btn active" data-tool="brush" title="Brush (B)" aria-label="Brush">🖌</button>
+              <button class="tool-btn" data-tool="fill" title="Fill Bucket (F)" aria-label="Fill Bucket">🪣</button>
+              <button class="tool-btn eraser-btn" data-tool="eraser" title="Eraser (E)" aria-label="Eraser">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <path d="M16.2 3.8a2.2 2.2 0 0 1 3.1 0l1.9 1.9a2.2 2.2 0 0 1 0 3.1L10.4 19.6a2 2 0 0 1-1.4.6H5.2a2 2 0 0 1-1.4-.6l-1-1a2.2 2.2 0 0 1 0-3.1L16.2 3.8z" fill="#f472b6" stroke="#1f2937" stroke-width="1.8" stroke-linejoin="round"/>
+                  <path d="M10.8 9.2l4 4L9.2 18.8H5.5L3.8 17.1a.8.8 0 0 1 0-1.1l7-6.8z" fill="#ffffff" stroke="#1f2937" stroke-width="1.5" stroke-linejoin="round"/>
+                  <line x1="9" y1="20.2" x2="21" y2="20.2" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </button>
+              <button class="tool-btn shape-tool" data-tool="line" title="Line (L)" aria-label="Line">╱</button>
+              <button class="tool-btn shape-tool" data-tool="rect" title="Rectangle (R)" aria-label="Rectangle">▭</button>
+              <button class="tool-btn shape-tool" data-tool="circle" title="Circle / Oval (O)" aria-label="Circle">◯</button>
             </div>
 
             <div id="sizes-group" class="sizes-group"></div>

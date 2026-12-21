@@ -95,6 +95,8 @@ const emojiStrip = el('emoji-strip');
 const floatingEmojiLayer = el('floating-emoji-layer');
 const drawerCursor = el('drawer-cursor');
 const drawerCursorName = el('drawer-cursor-name');
+const toolSizeCursor = el('tool-size-cursor');
+const drawCanvasEl = el('draw-canvas');
 const confettiCanvas = el('confetti-canvas');
 const likeCount = el('like-count');
 const dislikeCount = el('dislike-count');
@@ -386,10 +388,33 @@ function setActiveTool(tool) {
     return;
   }
   canvasEngine.tool = tool;
+  drawCanvasEl.classList.toggle('eraser-mode', tool === 'eraser');
+  if (tool !== 'eraser') toolSizeCursor.classList.add('hidden');
   document.querySelectorAll('.tool-btn[data-tool]').forEach((b) => {
     b.classList.toggle('active', b.dataset.tool === tool);
   });
 }
+
+// Live circular eraser size ring on desktop hover
+drawCanvasEl.addEventListener('pointermove', (e) => {
+  if (!canvasEngine.canDraw || canvasEngine.tool !== 'eraser' || e.pointerType === 'touch') {
+    toolSizeCursor.classList.add('hidden');
+    return;
+  }
+  const rect = drawCanvasEl.getBoundingClientRect();
+  const stageRect = stageBox.getBoundingClientRect();
+  const scale = rect.width / 800;
+  const diameter = Math.max(8, canvasEngine.size * scale);
+  toolSizeCursor.style.width = `${diameter}px`;
+  toolSizeCursor.style.height = `${diameter}px`;
+  toolSizeCursor.style.left = `${e.clientX - stageRect.left}px`;
+  toolSizeCursor.style.top = `${e.clientY - stageRect.top}px`;
+  toolSizeCursor.classList.remove('hidden');
+});
+
+drawCanvasEl.addEventListener('pointerleave', () => {
+  toolSizeCursor.classList.add('hidden');
+});
 
 function swapColors() {
   const tmp = canvasEngine.primaryColor;
@@ -1137,6 +1162,7 @@ socket.on('turn_ended', ({ word, reason, results, likes, dislikes }) => {
   hideDrawerCursor();
   hideAllOverlays();
 
+  toolSizeCursor.classList.add('hidden');
   if (reason === 'all_guessed') launchConfetti(65);
 
   el('reveal-word-text').textContent = word || '—';

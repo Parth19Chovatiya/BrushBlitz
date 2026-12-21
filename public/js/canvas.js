@@ -90,39 +90,18 @@ export class DrawingCanvas {
   }
 
   clearLocal() {
-    this.ctx.fillStyle = this.getBgColor();
+    this.ctx.fillStyle = this.canvasTheme === 'grid' ? this.getGridPattern() : this.getBgColor();
     this.ctx.fillRect(0, 0, this.width, this.height);
-    if (this.canvasTheme === 'grid') {
-      this.ctx.save();
-      this.ctx.strokeStyle = '#e2e8f0';
-      this.ctx.lineWidth = 1;
-      for (let x = 25; x < this.width; x += 25) {
-        this.ctx.beginPath();
-        this.ctx.moveTo(x, 0);
-        this.ctx.lineTo(x, this.height);
-        this.ctx.stroke();
-      }
-      for (let y = 25; y < this.height; y += 25) {
-        this.ctx.beginPath();
-        this.ctx.moveTo(0, y);
-        this.ctx.lineTo(this.width, y);
-        this.ctx.stroke();
-      }
-      this.ctx.restore();
-    }
   }
 
   applyOp(op) {
     if (!op) return;
     if (op.type === 'stroke') {
-      this.drawSegment(
-        op.x1,
-        op.y1,
-        op.x2,
-        op.y2,
-        op.tool === 'eraser' ? this.getBgColor() : op.color,
-        op.size
-      );
+      if (op.tool === 'eraser') {
+        this.eraseSegment(op.x1, op.y1, op.x2, op.y2, op.size);
+      } else {
+        this.drawSegment(op.x1, op.y1, op.x2, op.y2, op.color, op.size);
+      }
     } else if (op.type === 'shape') {
       this.drawShape(op.shape);
     } else if (op.type === 'fill') {
@@ -130,6 +109,32 @@ export class DrawingCanvas {
     } else if (op.type === 'clear') {
       this.clearLocal();
     }
+  }
+
+  getGridPattern() {
+    if (!this._gridPattern) {
+      const tile = document.createElement('canvas');
+      tile.width = 25;
+      tile.height = 25;
+      const tctx = tile.getContext('2d');
+      tctx.fillStyle = '#ffffff';
+      tctx.fillRect(0, 0, 25, 25);
+      tctx.strokeStyle = '#e2e8f0';
+      tctx.lineWidth = 1;
+      tctx.beginPath();
+      tctx.moveTo(24.5, 0);
+      tctx.lineTo(24.5, 25);
+      tctx.moveTo(0, 24.5);
+      tctx.lineTo(25, 24.5);
+      tctx.stroke();
+      this._gridPattern = this.ctx.createPattern(tile, 'repeat');
+    }
+    return this._gridPattern;
+  }
+
+  eraseSegment(x1, y1, x2, y2, size) {
+    const style = this.canvasTheme === 'grid' ? this.getGridPattern() : this.getBgColor();
+    this.drawSegment(x1, y1, x2, y2, style, size);
   }
 
   replayOps(ops) {
@@ -384,8 +389,11 @@ export class DrawingCanvas {
       }
 
       const size = this.getStrokeSize(e);
-      const drawColor = this.tool === 'eraser' ? this.getBgColor() : color;
-      this.drawSegment(x, y, x, y, drawColor, size);
+      if (this.tool === 'eraser') {
+        this.eraseSegment(x, y, x, y, size);
+      } else {
+        this.drawSegment(x, y, x, y, color, size);
+      }
       this.onEmitOp?.({
         type: 'stroke',
         tool: this.tool,
@@ -426,8 +434,11 @@ export class DrawingCanvas {
       }
 
       if (Math.hypot(x - this.lastX, y - this.lastY) < 1.5) return;
-      const drawColor = this.tool === 'eraser' ? this.getBgColor() : color;
-      this.drawSegment(this.lastX, this.lastY, x, y, drawColor, size);
+      if (this.tool === 'eraser') {
+        this.eraseSegment(this.lastX, this.lastY, x, y, size);
+      } else {
+        this.drawSegment(this.lastX, this.lastY, x, y, color, size);
+      }
       this.onEmitOp?.({
         type: 'stroke',
         tool: this.tool,
