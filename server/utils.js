@@ -23,7 +23,7 @@ function sanitizeName(input) {
   return cleaned || `Player${Math.floor(100 + Math.random() * 900)}`;
 }
 
-function sanitizeRoomName(input, fallback = 'Sccribble Room') {
+function sanitizeRoomName(input, fallback = 'BrushBlitz Room') {
   const cleaned = sanitizeText(input, 32);
   return cleaned || fallback;
 }

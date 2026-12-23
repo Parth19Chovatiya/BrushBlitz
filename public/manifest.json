@@ -1,6 +1,6 @@
 {
-  "name": "Sccribble — Draw & Guess Multiplayer",
-  "short_name": "Sccribble",
+  "name": "BrushBlitz — Draw & Guess Multiplayer",
+  "short_name": "BrushBlitz",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1e318f",
