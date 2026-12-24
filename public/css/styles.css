@@ -1883,15 +1883,24 @@ button, select, input, textarea {
 }
 
 /* ================= MOBILE KEYBOARD-OPEN COMPACT MODE ================= */
-/* Keeps the live drawing canvas clearly visible right above the phone keyboard while typing */
+/* Keeps header + full drawing canvas + latest guesses + input locked inside visualViewport */
 @media (max-width: 780px) {
+  body.mobile-locked {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
   body.keyboard-open {
     overflow: hidden;
+    overscroll-behavior: none;
+    position: fixed;
+    inset: 0;
+    width: 100%;
   }
 
   body.keyboard-open #screen-game.active {
     position: fixed;
-    top: 0;
+    top: var(--vv-top, 0px);
     left: 0;
     right: 0;
     height: var(--vvh, 100dvh);
@@ -1899,33 +1908,33 @@ button, select, input, textarea {
     align-items: stretch;
     justify-content: flex-start;
     overflow: hidden;
-    z-index: 20;
+    z-index: 30;
   }
 
   body.keyboard-open .game-shell {
     height: 100%;
-    padding: 4px 6px 4px;
-    gap: 4px;
+    padding: 3px 5px 4px;
+    gap: 3px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
   }
 
   body.keyboard-open .game-header {
-    min-height: 38px;
-    padding: 3px 8px;
+    min-height: 36px;
+    padding: 2px 7px;
     flex-shrink: 0;
   }
 
   body.keyboard-open .timer-badge {
-    width: 30px;
-    height: 30px;
-    font-size: 13px;
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
     border-width: 2.5px;
   }
 
   body.keyboard-open #round-text {
-    font-size: 11px;
+    font-size: 10.5px;
   }
 
   body.keyboard-open .room-chip,
@@ -1934,19 +1943,19 @@ button, select, input, textarea {
   }
 
   body.keyboard-open .word-display {
-    font-size: 14px;
-    letter-spacing: 2px;
+    font-size: 13.5px;
+    letter-spacing: 1.5px;
   }
 
   body.keyboard-open .category-chip {
-    font-size: 8.5px;
-    padding: 1px 5px;
+    font-size: 8px;
+    padding: 1px 4px;
   }
 
   body.keyboard-open .icon-btn {
-    width: 28px;
-    height: 28px;
-    font-size: 13px;
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
   }
 
   body.keyboard-open .game-main {
@@ -1954,11 +1963,11 @@ button, select, input, textarea {
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
     overflow: hidden;
   }
 
-  /* Hide scoreboard & drawing toolbar while keyboard is up so canvas gets maximum space */
+  /* Hide scoreboard, toolbar, chat title, and emoji bar while keyboard is open */
   body.keyboard-open .panel-players,
   body.keyboard-open .draw-toolbar,
   body.keyboard-open .panel-chat .panel-title-row,
@@ -1969,6 +1978,7 @@ button, select, input, textarea {
   body.keyboard-open .panel-center {
     flex: 1 1 auto;
     min-height: 0;
+    width: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1976,25 +1986,25 @@ button, select, input, textarea {
   }
 
   body.keyboard-open .stage-box {
-    width: auto;
-    height: 100%;
+    flex: 0 0 auto;
+    min-height: 0;
     max-width: 100%;
     max-height: 100%;
     aspect-ratio: 4 / 3;
-    min-height: 0;
+    border-radius: 8px;
   }
 
   body.keyboard-open .reaction-bar {
     top: 4px;
     right: 4px;
-    transform: scale(0.85);
+    transform: scale(0.8);
     transform-origin: top right;
   }
 
   body.keyboard-open .panel-chat {
     flex: 0 0 auto;
     min-height: 0;
-    max-height: 122px;
+    max-height: 86px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -2002,23 +2012,29 @@ button, select, input, textarea {
 
   body.keyboard-open .chat-messages {
     flex: 1 1 auto;
-    min-height: 36px;
-    max-height: 68px;
+    min-height: 22px;
+    max-height: 38px;
     padding: 2px 0;
   }
 
   body.keyboard-open .chat-messages li {
-    font-size: 12px;
-    padding: 2px 8px;
+    font-size: 11.5px;
+    padding: 1px 8px;
     line-height: 1.25;
   }
 
+  body.keyboard-open .typing-indicator {
+    font-size: 10px;
+    padding: 1px 8px;
+  }
+
   body.keyboard-open .chat-form {
-    padding: 4px 6px;
+    padding: 3px 5px;
   }
 
   body.keyboard-open #chat-input {
-    padding: 6px 36px 6px 10px;
+    padding: 5px 34px 5px 10px;
     font-size: 16px;
+    line-height: 1.2;
   }
 }

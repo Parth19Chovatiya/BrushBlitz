@@ -682,6 +682,7 @@ function switchScreen(name) {
   screenGame.classList.toggle('active', name === 'game');
   if (name === 'home') startRoomsPolling();
   else stopRoomsPolling();
+  updateMobileViewport();
 }
 
 function hideAllOverlays() {
@@ -1064,6 +1065,7 @@ socket.on('turn_drawing', ({ round, totalRounds, drawerId, timeLeft, hint, categ
   drawToolbar.classList.toggle('hidden', !isMe);
   reactionBar.classList.toggle('hidden', isMe);
   emojiStrip.classList.toggle('hidden', isMe);
+  updateMobileViewport();
 
   if (isMe) {
     hideDrawerCursor();
@@ -1191,6 +1193,7 @@ socket.on('turn_ended', ({ word, reason, results, likes, dislikes }) => {
   el('end-dislikes').textContent = String(dislikes || 0);
   overlayTurnEnd.classList.remove('hidden');
   sound.turnEnd();
+  updateMobileViewport();
 });
 
 socket.on('game_ended', ({ standings, hostId, isPrivate }) => {
@@ -1251,43 +1254,85 @@ socket.on('error_msg', ({ message }) => {
   showToast(message || 'Something went wrong.', 'error');
 });
 
-// ---- Mobile Virtual Keyboard Layout Keeper ----
-// Keeps the drawing canvas visible above the on-screen keyboard while typing guesses.
+// ---- Mobile Virtual Keyboard Layout Keeper (iOS Safari + Android Chrome) ----
+// Keeps the header, full drawing canvas, and guess box locked inside the exact
+// visual viewport (handling BOTH height shrink AND iOS visualViewport.offsetTop).
+const panelCenterEl = document.querySelector('.panel-center');
+const stageBoxEl = el('stage-box');
+let vvRaf = null;
+
+function fitCanvasBox() {
+  if (!stageBoxEl || !panelCenterEl) return;
+  const isKb = document.body.classList.contains('keyboard-open');
+  if (!isKb) {
+    stageBoxEl.style.width = '';
+    stageBoxEl.style.height = '';
+    return;
+  }
+  const availW = panelCenterEl.clientWidth;
+  const availH = panelCenterEl.clientHeight;
+  if (availW <= 0 || availH <= 0) return;
+  const scale = Math.min(availW / 800, availH / 600);
+  stageBoxEl.style.width = `${Math.floor(800 * scale)}px`;
+  stageBoxEl.style.height = `${Math.floor(600 * scale)}px`;
+}
+
 function updateMobileViewport() {
   const vv = window.visualViewport;
   const isMobile = window.innerWidth <= 780;
-  if (!isMobile || state.gameState === 'home') {
-    document.body.classList.remove('keyboard-open');
+  const inGame = state.gameState !== 'home' && screenGame.classList.contains('active');
+
+  if (!isMobile || !inGame) {
+    document.body.classList.remove('keyboard-open', 'mobile-locked');
     document.documentElement.style.removeProperty('--vvh');
+    document.documentElement.style.removeProperty('--vv-top');
+    fitCanvasBox();
     return;
   }
 
   const height = vv ? vv.height : window.innerHeight;
+  const offsetTop = vv ? vv.offsetTop : 0;
   document.documentElement.style.setProperty('--vvh', `${Math.round(height)}px`);
+  document.documentElement.style.setProperty('--vv-top', `${Math.round(offsetTop)}px`);
 
+  // Detect keyboard open on BOTH Android (layout shrinks) & iOS (visualViewport shrinks/pans)
   const chatFocused = document.activeElement === chatInput;
-  const heightShrank = window.innerHeight - height > 120;
-  const kbOpen = chatFocused || heightShrank;
+  const screenH = Math.max(window.screen?.height || 0, window.innerHeight);
+  const heightShrank =
+    window.innerHeight - height > 100 ||
+    (chatFocused && screenH - height > 160);
+  const kbOpen =
+    (state.gameState === 'drawing' || state.gameState === 'choosing' || state.gameState === 'turn_end') &&
+    (chatFocused || heightShrank);
 
   document.body.classList.toggle('keyboard-open', kbOpen);
+  // Lock page scroll while actively drawing/guessing on mobile (keep lobby scrollable)
+  const lockGame = kbOpen || state.gameState === 'drawing';
+  document.body.classList.toggle('mobile-locked', lockGame);
+
   if (kbOpen) {
-    // Keep the outer document pinned at top so the canvas isn't scrolled off-screen
-    if (window.scrollY > 0) window.scrollTo(0, 0);
-    requestAnimationFrame(() => {
-      chatMessages.scrollTop = chatMessages.scrollHeight;
-    });
+    if (window.scrollY > 0 || window.scrollX > 0) {
+      window.scrollTo(0, 0);
+    }
+    chatMessages.scrollTop = chatMessages.scrollHeight;
   }
+
+  if (vvRaf) cancelAnimationFrame(vvRaf);
+  vvRaf = requestAnimationFrame(() => {
+    fitCanvasBox();
+    if (kbOpen) chatMessages.scrollTop = chatMessages.scrollHeight;
+  });
 }
 
-chatInput.addEventListener('focus', () => {
+// Re-sync repeatedly during iOS/Android keyboard slide-in animation
+function scheduleViewportSync() {
   updateMobileViewport();
-  setTimeout(updateMobileViewport, 120);
-  setTimeout(updateMobileViewport, 350);
-});
+  [60, 140, 260, 420, 650].forEach((ms) => setTimeout(updateMobileViewport, ms));
+}
 
+chatInput.addEventListener('focus', scheduleViewportSync);
 chatInput.addEventListener('blur', () => {
-  setTimeout(updateMobileViewport, 80);
-  setTimeout(updateMobileViewport, 250);
+  [60, 180, 360].forEach((ms) => setTimeout(updateMobileViewport, ms));
 });
 
 if (window.visualViewport) {
@@ -1295,5 +1340,11 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener('scroll', updateMobileViewport);
 }
 window.addEventListener('resize', updateMobileViewport);
+window.addEventListener('orientationchange', scheduleViewportSync);
+window.addEventListener('scroll', () => {
+  if (document.body.classList.contains('keyboard-open') && window.scrollY > 0) {
+    window.scrollTo(0, 0);
+  }
+}, { passive: true });
 
 initStaticUI();
