@@ -1881,3 +1881,144 @@ button, select, input, textarea {
     height: 31px;
   }
 }
+
+/* ================= MOBILE KEYBOARD-OPEN COMPACT MODE ================= */
+/* Keeps the live drawing canvas clearly visible right above the phone keyboard while typing */
+@media (max-width: 780px) {
+  body.keyboard-open {
+    overflow: hidden;
+  }
+
+  body.keyboard-open #screen-game.active {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--vvh, 100dvh);
+    min-height: 0;
+    align-items: stretch;
+    justify-content: flex-start;
+    overflow: hidden;
+    z-index: 20;
+  }
+
+  body.keyboard-open .game-shell {
+    height: 100%;
+    padding: 4px 6px 4px;
+    gap: 4px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  body.keyboard-open .game-header {
+    min-height: 38px;
+    padding: 3px 8px;
+    flex-shrink: 0;
+  }
+
+  body.keyboard-open .timer-badge {
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+    border-width: 2.5px;
+  }
+
+  body.keyboard-open #round-text {
+    font-size: 11px;
+  }
+
+  body.keyboard-open .room-chip,
+  body.keyboard-open .word-status-label {
+    display: none;
+  }
+
+  body.keyboard-open .word-display {
+    font-size: 14px;
+    letter-spacing: 2px;
+  }
+
+  body.keyboard-open .category-chip {
+    font-size: 8.5px;
+    padding: 1px 5px;
+  }
+
+  body.keyboard-open .icon-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+
+  body.keyboard-open .game-main {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow: hidden;
+  }
+
+  /* Hide scoreboard & drawing toolbar while keyboard is up so canvas gets maximum space */
+  body.keyboard-open .panel-players,
+  body.keyboard-open .draw-toolbar,
+  body.keyboard-open .panel-chat .panel-title-row,
+  body.keyboard-open .emoji-strip {
+    display: none !important;
+  }
+
+  body.keyboard-open .panel-center {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  body.keyboard-open .stage-box {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+  }
+
+  body.keyboard-open .reaction-bar {
+    top: 4px;
+    right: 4px;
+    transform: scale(0.85);
+    transform-origin: top right;
+  }
+
+  body.keyboard-open .panel-chat {
+    flex: 0 0 auto;
+    min-height: 0;
+    max-height: 122px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  body.keyboard-open .chat-messages {
+    flex: 1 1 auto;
+    min-height: 36px;
+    max-height: 68px;
+    padding: 2px 0;
+  }
+
+  body.keyboard-open .chat-messages li {
+    font-size: 12px;
+    padding: 2px 8px;
+    line-height: 1.25;
+  }
+
+  body.keyboard-open .chat-form {
+    padding: 4px 6px;
+  }
+
+  body.keyboard-open #chat-input {
+    padding: 6px 36px 6px 10px;
+    font-size: 16px;
+  }
+}

@@ -1251,4 +1251,49 @@ socket.on('error_msg', ({ message }) => {
   showToast(message || 'Something went wrong.', 'error');
 });
 
+// ---- Mobile Virtual Keyboard Layout Keeper ----
+// Keeps the drawing canvas visible above the on-screen keyboard while typing guesses.
+function updateMobileViewport() {
+  const vv = window.visualViewport;
+  const isMobile = window.innerWidth <= 780;
+  if (!isMobile || state.gameState === 'home') {
+    document.body.classList.remove('keyboard-open');
+    document.documentElement.style.removeProperty('--vvh');
+    return;
+  }
+
+  const height = vv ? vv.height : window.innerHeight;
+  document.documentElement.style.setProperty('--vvh', `${Math.round(height)}px`);
+
+  const chatFocused = document.activeElement === chatInput;
+  const heightShrank = window.innerHeight - height > 120;
+  const kbOpen = chatFocused || heightShrank;
+
+  document.body.classList.toggle('keyboard-open', kbOpen);
+  if (kbOpen) {
+    // Keep the outer document pinned at top so the canvas isn't scrolled off-screen
+    if (window.scrollY > 0) window.scrollTo(0, 0);
+    requestAnimationFrame(() => {
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    });
+  }
+}
+
+chatInput.addEventListener('focus', () => {
+  updateMobileViewport();
+  setTimeout(updateMobileViewport, 120);
+  setTimeout(updateMobileViewport, 350);
+});
+
+chatInput.addEventListener('blur', () => {
+  setTimeout(updateMobileViewport, 80);
+  setTimeout(updateMobileViewport, 250);
+});
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', updateMobileViewport);
+  window.visualViewport.addEventListener('scroll', updateMobileViewport);
+}
+window.addEventListener('resize', updateMobileViewport);
+
 initStaticUI();
