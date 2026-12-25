@@ -461,6 +461,16 @@ button, select, input, textarea {
   margin: 6px 0 14px;
 }
 
+.reward-hat-btn {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+/* Leave comfortable room at bottom when native AdMob banner is showing */
+body.has-native-banner #screen-home {
+  padding-bottom: 66px;
+}
+
 .home-actions {
   display: flex;
   flex-direction: column;

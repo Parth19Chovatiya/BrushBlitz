@@ -1,34 +1,52 @@
-# BrushBlitz Game App Guide (Installable App + Android APK)
+# BrushBlitz Game App Guide (Play Store + AdMob + PWA)
 
 BrushBlitz ships as **both**:
-1. **An Instant Installable App (PWA)** on Android, iPhone, Windows, and Mac straight from **https://brushblitz.pages.dev**.
-2. **A Native Android App (`android/`)** built with **Capacitor**, ready to install as an `.apk` or publish to **Google Play Store**.
+1. **An Installable Web App (PWA)** at **https://brushblitz.pages.dev** (with Google AdSense).
+2. **A Native Android App (`android/` via Capacitor)** with **Google AdMob** integrated (Banner, Interstitial, and Rewarded ads), ready to build into an `.apk` or signed `.aab` for **Google Play Store**.
 
 ---
 
-## 1. Install Directly on Phone or PC (No Store Needed)
-- **Android (Chrome/Edge):** Open `https://brushblitz.pages.dev` and tap **📲 Install BrushBlitz App** (or menu → *Install app*).
-- **iPhone / iPad (Safari):** Open `https://brushblitz.pages.dev`, tap **Share**, then **Add to Home Screen**.
-- **Windows / Mac (Chrome/Edge):** Click the install icon in the address bar (or **Install BrushBlitz App**).
+## 1. Switch From AdMob Test Ads → Your Real Earning Ads
+Right now the app uses **Google's official Android TEST AdMob IDs** so testing never risks an account ban.
+
+Before publishing to Google Play Store:
+1. Sign up / log in to **Google AdMob** (https://admob.google.com/) and create an Android app named **BrushBlitz** (`dev.brushblitz.app`).
+2. Create 3 Ad Units in AdMob:
+   - **Banner** (shown only on the Home screen, auto-hides during gameplay)
+   - **Interstitial** (shown at most once every 2 completed games, never mid-round)
+   - **Rewarded** (optional `🎁 Watch Ad · Unlock Cool Hat!` button on Home screen)
+3. Paste your real IDs in **2 places**:
+   - `android/app/src/main/AndroidManifest.xml` → `com.google.android.gms.ads.APPLICATION_ID`
+   - `public/js/ads.js` → replace `BANNER_ID`, `INTERSTITIAL_ID`, `REWARDED_ID`, and set `IS_TESTING: false`
+4. Verify `https://brushblitz.pages.dev/app-ads.txt` matches your AdMob publisher ID (already live with `pub-1934168841382425`!).
+5. Run `npm run app:sync` to copy your updated `public/js/ads.js` into `android/`.
 
 ---
 
-## 2. Download the Real Android `.apk` (Zero Setup via GitHub Actions)
-Because Android Studio isn't required in the cloud, `.github/workflows/android-apk.yml` automatically builds an installable Android APK on every push to `main`:
-1. Go to your GitHub repo: **https://github.com/Parth19Chovatiya/BrushBlitz/actions**
-2. Open the latest **Build BrushBlitz Android APK** workflow run.
-3. Under **Artifacts**, download **`BrushBlitz-Android-APK`** (unzip it to get `app-debug.apk`).
-4. Send `app-debug.apk` to your Android phone and tap to install!
+## 2. Build Your APK / Google Play Store `.aab`
+### Option A — Free Cloud APK Build (No Android Studio Needed)
+1. Copy `scripts/android-apk.yml` into `.github/workflows/android-apk.yml` in the GitHub web UI (or run `gh auth refresh -s workflow` and push).
+2. Open **GitHub → Actions → Build BrushBlitz Android APK**.
+3. Download **`BrushBlitz-Android-APK`** (`app-debug.apk`) and install it on your phone!
+
+### Option B — Signed Play Store Release (`.aab` via Android Studio)
+1. Install **Android Studio** on your PC.
+2. Run:
+   ```bash
+   npm run app:sync
+   npm run app:open
+   ```
+3. In Android Studio: **Build → Generate Signed Bundle / APK → Android App Bundle (`.aab`)**.
+4. Create a **release keystore (`.jks`)** and **back it up safely** (required for all future Play Store updates!).
 
 ---
 
-## 3. Build Locally or Publish to Google Play Store
-When you install **Android Studio**:
-```bash
-npm run app:sync     # copies latest public/ files into android/
-npm run app:open     # opens android/ in Android Studio
-```
-In Android Studio: **Build → Generate Signed Bundle / APK → Android App Bundle (`.aab`)** to upload to Google Play Console.
-
-### How the Native App Connects Online
-Inside Capacitor native apps (`window.Capacitor.isNativePlatform()`), BrushBlitz loads the UI instantaneously from the local bundle (`public/`) and connects live multiplayer WebSockets & room listings to `https://brushblitz.buildd.workers.dev` (with CORS enabled).
+## 3. Google Play Console Submission Checklist
+- [ ] **Developer Account:** Register at https://play.google.com/console (\$25 one-time fee).
+- [ ] **Privacy Policy URL:** `https://brushblitz.pages.dev/privacy` (already live!)
+- [ ] **App Ads txt Website:** `https://brushblitz.pages.dev` (`/app-ads.txt` already live!)
+- [ ] **Contains Ads:** Select **Yes** in Play Console.
+- [ ] **Data Safety Form:** Declare advertising ID / approximate network data used by Google Mobile Ads SDK (AdMob).
+- [ ] **Content Rating & Target Audience:** Complete IARC questionnaire (note: online multiplayer chat — set appropriate age rating / avoid selecting under-13-only unless you disable chat or use child-directed AdMob settings).
+- [ ] **Store Listing Graphics:** App icon (`public/icons/icon-512.png`), feature graphic (`1024×500`), phone screenshots (we can capture these anytime!).
+- [ ] **Closed Testing:** New personal Play Console accounts require a 14-day closed test with 12+ opted-in testers before Production rollout.

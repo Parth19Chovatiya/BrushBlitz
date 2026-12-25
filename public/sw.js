@@ -1,5 +1,5 @@
 // BrushBlitz Service Worker — fast app shell caching, live network-first updates
-const CACHE_NAME = 'brushblitz-v4';
+const CACHE_NAME = 'brushblitz-v5';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -7,8 +7,9 @@ const APP_SHELL = [
   '/favicon.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
-  '/css/styles.css?v=4',
-  '/js/app.js?v=4',
+  '/css/styles.css?v=5',
+  '/js/app.js?v=5',
+  '/js/ads.js',
   '/js/avatar.js',
   '/js/canvas.js',
   '/js/sound.js',

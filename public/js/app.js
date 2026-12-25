@@ -11,9 +11,11 @@ import {
 import { PALETTE, BRUSH_SIZES, DrawingCanvas } from './canvas.js';
 import { SoundManager } from './sound.js';
 import { GameSocket, getApiBase } from './wsClient.js';
+import { AdManager } from './ads.js';
 
 const sound = new SoundManager();
 const socket = new GameSocket();
+const ads = new AdManager();
 
 // ---- Client State ----
 const state = {
@@ -680,8 +682,13 @@ el('btn-back-lobby').addEventListener('click', () => {
 function switchScreen(name) {
   screenHome.classList.toggle('active', name === 'home');
   screenGame.classList.toggle('active', name === 'game');
-  if (name === 'home') startRoomsPolling();
-  else stopRoomsPolling();
+  if (name === 'home') {
+    startRoomsPolling();
+    ads.showHomeBanner();
+  } else {
+    stopRoomsPolling();
+    ads.hideBanner();
+  }
   updateMobileViewport();
 }
 
@@ -1242,6 +1249,7 @@ socket.on('game_ended', ({ standings, hostId, isPrivate }) => {
 
   overlayGameEnd.classList.remove('hidden');
   sound.victory();
+  ads.maybeShowGameOverInterstitial();
 });
 
 socket.on('kicked', ({ reason }) => {
@@ -1402,6 +1410,33 @@ window.addEventListener('appinstalled', () => {
 if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
+// ---- Native App AdMob (Banner / Interstitial / Rewarded) ----
+const btnRewardHat = el('btn-reward-hat');
+if (ads.available()) {
+  if (btnRewardHat) {
+    btnRewardHat.classList.remove('hidden');
+    btnRewardHat.addEventListener('click', async () => {
+      sound.click();
+      btnRewardHat.disabled = true;
+      const earned = await ads.showRewardedAd();
+      btnRewardHat.disabled = false;
+      if (earned) {
+        const rareHats = [1, 2, 7, 8, 9, 10, 12, 13, 14, 15];
+        state.avatar.accessory = rareHats[Math.floor(Math.random() * rareHats.length)];
+        saveAvatar();
+        renderHomeAvatar();
+        sound.victory();
+        showToast('🎁 Unlocked a rare hat for your avatar!', 'success');
+      } else {
+        showToast('Ad closed before reward — try again anytime!', 'info');
+      }
+    });
+  }
+  ads.init().then(() => {
+    if (state.gameState === 'home') ads.showHomeBanner();
   });
 }
 
