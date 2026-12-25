@@ -1,0 +1,16 @@
+{
+  "appId": "dev.brushblitz.app",
+  "appName": "BrushBlitz",
+  "webDir": "public",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#1e318f",
+    "allowMixedContent": false
+  },
+  "ios": {
+    "backgroundColor": "#1e318f",
+    "contentInset": "automatic"
+  }
+}

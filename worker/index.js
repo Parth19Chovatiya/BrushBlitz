@@ -200,24 +200,37 @@ export class GameRoomDO extends DurableObject {
   }
 }
 
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+};
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    if (request.method === 'OPTIONS' && url.pathname.startsWith('/api/')) {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+
     if (url.pathname === '/api/meta') {
       const dir = env.ROOM_DIRECTORY.getByName('global');
       const stats = await dir.listRooms();
-      return Response.json(stats);
+      return Response.json(stats, { headers: CORS_HEADERS });
     }
 
     if (url.pathname === '/api/rooms') {
       const dir = env.ROOM_DIRECTORY.getByName('global');
       const stats = await dir.listRooms();
-      return Response.json({
-        onlinePlayers: stats.onlinePlayers,
-        totalRooms: stats.totalRooms,
-        rooms: stats.publicRooms,
-      });
+      return Response.json(
+        {
+          onlinePlayers: stats.onlinePlayers,
+          totalRooms: stats.totalRooms,
+          rooms: stats.publicRooms,
+        },
+        { headers: CORS_HEADERS }
+      );
     }
 
     if (url.pathname === '/ws') {

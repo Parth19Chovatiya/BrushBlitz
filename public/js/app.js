@@ -10,7 +10,7 @@ import {
 } from './avatar.js';
 import { PALETTE, BRUSH_SIZES, DrawingCanvas } from './canvas.js';
 import { SoundManager } from './sound.js';
-import { GameSocket } from './wsClient.js';
+import { GameSocket, getApiBase } from './wsClient.js';
 
 const sound = new SoundManager();
 const socket = new GameSocket();
@@ -227,7 +227,7 @@ function populateCategories(categories) {
 // ---- Live Public Rooms Browser ----
 async function refreshPublicRooms() {
   try {
-    const res = await fetch('/api/meta');
+    const res = await fetch(`${getApiBase()}/api/meta`);
     if (!res.ok) return;
     const data = await res.json();
     if (data.categories) populateCategories(data.categories);
@@ -1346,5 +1346,63 @@ window.addEventListener('scroll', () => {
     window.scrollTo(0, 0);
   }
 }, { passive: true });
+
+// ---- PWA Install Prompt & Service Worker Registration ----
+const btnInstallApp = el('btn-install-app');
+let deferredInstallPrompt = null;
+
+function isStandaloneApp() {
+  return (
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true ||
+    Boolean(window.Capacitor?.isNativePlatform?.())
+  );
+}
+
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+
+if (btnInstallApp && !isStandaloneApp() && isIOS) {
+  btnInstallApp.classList.remove('hidden');
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if (btnInstallApp && !isStandaloneApp()) {
+    btnInstallApp.classList.remove('hidden');
+  }
+});
+
+if (btnInstallApp) {
+  btnInstallApp.addEventListener('click', async () => {
+    sound.click();
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (outcome === 'accepted') {
+        btnInstallApp.classList.add('hidden');
+        showToast('BrushBlitz installed! Open it from your home screen.', 'success');
+      }
+      return;
+    }
+    if (isIOS) {
+      showToast('Tap Share in Safari → "Add to Home Screen" to install BrushBlitz!', 'info');
+    } else {
+      showToast('Open your browser menu → "Install BrushBlitz" or "Add to Home screen".', 'info');
+    }
+  });
+}
+
+window.addEventListener('appinstalled', () => {
+  if (btnInstallApp) btnInstallApp.classList.add('hidden');
+  deferredInstallPrompt = null;
+});
+
+if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
 
 initStaticUI();

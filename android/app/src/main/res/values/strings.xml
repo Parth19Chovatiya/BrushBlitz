@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BrushBlitz</string>
+    <string name="title_activity_main">BrushBlitz</string>
+    <string name="package_name">dev.brushblitz.app</string>
+    <string name="custom_url_scheme">dev.brushblitz.app</string>
+</resources>

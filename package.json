@@ -6,10 +6,17 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "app:sync": "npx cap sync android",
+    "app:open": "npx cap open android"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
     "express": "^5.1.0",
     "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
   }
 }

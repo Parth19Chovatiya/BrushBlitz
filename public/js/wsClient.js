@@ -1,6 +1,15 @@
 // Lightweight native WebSocket client — works identically on BOTH
 // local Node.js (ws) AND Cloudflare Workers + Durable Objects!
 
+const NATIVE_BACKEND_HOST = 'brushblitz.buildd.workers.dev';
+
+export function getApiBase() {
+  if (typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.()) {
+    return `https://${NATIVE_BACKEND_HOST}`;
+  }
+  return '';
+}
+
 export class GameSocket {
   constructor() {
     this.ws = null;
@@ -28,12 +37,14 @@ export class GameSocket {
 
   connectRoom({ mode, roomCode, name, avatar, language }) {
     this.close();
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
+    const proto = isNative ? 'wss:' : window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const host = isNative ? NATIVE_BACKEND_HOST : window.location.host;
     const qs = new URLSearchParams();
     qs.set('mode', mode || 'public');
     if (roomCode) qs.set('room', roomCode);
     if (language) qs.set('language', language);
-    const url = `${proto}//${window.location.host}/ws?${qs.toString()}`;
+    const url = `${proto}//${host}/ws?${qs.toString()}`;
     this.activeRoomUrl = url;
 
     const ws = new WebSocket(url);
