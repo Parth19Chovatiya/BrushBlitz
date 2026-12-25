@@ -1420,6 +1420,13 @@ if (window.Capacitor?.isNativePlatform?.()) {
   if (linkDownloadApk) linkDownloadApk.classList.add('hidden');
   if (footerDownloadApk) footerDownloadApk.classList.add('hidden');
   if (footerApkSep) footerApkSep.classList.add('hidden');
+} else {
+  if (linkDownloadApk) {
+    linkDownloadApk.addEventListener('click', () => {
+      sound.click();
+      showToast('Downloading BrushBlitz.apk (17 MB)… Tap "Download anyway" if prompted.', 'info');
+    });
+  }
 }
 
 function isStandaloneApp() {

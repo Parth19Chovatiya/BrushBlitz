@@ -252,6 +252,50 @@ export default {
       return stub.fetch(new Request(targetUrl.toString(), request));
     }
 
+    if (url.pathname === '/download/BrushBlitz.apk') {
+      const apkUrl =
+        'https://github.com/Parth19Chovatiya/BrushBlitz/releases/latest/download/BrushBlitz-debug.apk';
+      const upstreamHeaders = new Headers({
+        'User-Agent': 'BrushBlitz-App-Download/1.0',
+      });
+      const range = request.headers.get('Range');
+      if (range) upstreamHeaders.set('Range', range);
+
+      try {
+        const upstream = await fetch(apkUrl, {
+          method: request.method === 'HEAD' ? 'HEAD' : 'GET',
+          headers: upstreamHeaders,
+          redirect: 'follow',
+        });
+        if (!upstream.ok && upstream.status !== 206) {
+          return Response.redirect(
+            'https://github.com/Parth19Chovatiya/BrushBlitz/releases/latest',
+            302
+          );
+        }
+        const headers = new Headers({
+          'Content-Type': 'application/vnd.android.package-archive',
+          'Content-Disposition': 'attachment; filename="BrushBlitz.apk"',
+          'X-Content-Type-Options': 'nosniff',
+          'Cache-Control': 'public, max-age=300',
+          'Accept-Ranges': 'bytes',
+        });
+        const contentLength = upstream.headers.get('Content-Length');
+        if (contentLength) headers.set('Content-Length', contentLength);
+        const contentRange = upstream.headers.get('Content-Range');
+        if (contentRange) headers.set('Content-Range', contentRange);
+        return new Response(request.method === 'HEAD' ? null : upstream.body, {
+          status: upstream.status,
+          headers,
+        });
+      } catch {
+        return Response.redirect(
+          'https://github.com/Parth19Chovatiya/BrushBlitz/releases/latest',
+          302
+        );
+      }
+    }
+
     // Serve static frontend assets (and SPA fallback for /room/:code)
     const assetRes = await env.ASSETS.fetch(request);
     if (assetRes.status === 404 && !url.pathname.startsWith('/api/')) {
