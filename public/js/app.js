@@ -1410,7 +1410,17 @@ window.addEventListener('scroll', () => {
 
 // ---- PWA Install Prompt & Service Worker Registration ----
 const btnInstallApp = el('btn-install-app');
+const linkDownloadApk = el('link-download-apk');
+const footerDownloadApk = el('footer-download-apk');
+const footerApkSep = el('footer-apk-sep');
 let deferredInstallPrompt = null;
+
+// Hide APK download links when already running inside the native Android app
+if (window.Capacitor?.isNativePlatform?.()) {
+  if (linkDownloadApk) linkDownloadApk.classList.add('hidden');
+  if (footerDownloadApk) footerDownloadApk.classList.add('hidden');
+  if (footerApkSep) footerApkSep.classList.add('hidden');
+}
 
 function isStandaloneApp() {
   return (
