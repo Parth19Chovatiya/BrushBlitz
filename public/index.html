@@ -28,10 +28,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/styles.css?v=5" />
+  <link rel="stylesheet" href="/css/styles.css?v=6" />
 </head>
 <body>
   <div class="bg-doodles" aria-hidden="true"></div>
+  <div id="net-status-banner" class="net-status-banner hidden" role="status" aria-live="polite"></div>
   <div id="toast-container" class="toast-container"></div>
 
   <!-- ================= LANDING SCREEN ================= -->
@@ -110,6 +111,13 @@
           <div class="join-code-row">
             <input id="input-room-code" type="text" maxlength="8" placeholder="Have a room code?" autocomplete="off" />
             <button id="btn-join-code" class="btn btn-slate btn-sm">Join</button>
+          </div>
+
+          <div id="player-stats-bar" class="player-stats-bar" aria-label="Your career stats">
+            <div class="stat-pill"><strong id="stat-games">0</strong><span>Games</span></div>
+            <div class="stat-pill"><strong id="stat-wins">0</strong><span>Wins</span></div>
+            <div class="stat-pill"><strong id="stat-guesses">0</strong><span>Guessed</span></div>
+            <div class="stat-pill"><strong id="stat-streak">0</strong><span>Best 🔥</span></div>
           </div>
         </section>
 
@@ -441,6 +449,6 @@
     </div>
   </main>
 
-  <script type="module" src="/js/app.js?v=5"></script>
+  <script type="module" src="/js/app.js?v=6"></script>
 </body>
 </html>

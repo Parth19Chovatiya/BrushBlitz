@@ -12,10 +12,39 @@ import { PALETTE, BRUSH_SIZES, DrawingCanvas } from './canvas.js';
 import { SoundManager } from './sound.js';
 import { GameSocket, getApiBase } from './wsClient.js';
 import { AdManager } from './ads.js';
+import { Native } from './native.js';
 
 const sound = new SoundManager();
 const socket = new GameSocket();
 const ads = new AdManager();
+
+// ---- Persistent Player Career Stats ----
+const STATS_KEY = 'brushblitz_stats';
+function loadStats() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STATS_KEY) || '{}');
+    return {
+      games: Number(s.games) || 0,
+      wins: Number(s.wins) || 0,
+      guesses: Number(s.guesses) || 0,
+      bestStreak: Number(s.bestStreak) || 0,
+      unlockedHats: Array.isArray(s.unlockedHats) ? s.unlockedHats : [],
+    };
+  } catch {
+    return { games: 0, wins: 0, guesses: 0, bestStreak: 0, unlockedHats: [] };
+  }
+}
+let playerStats = loadStats();
+function saveStats() {
+  try { localStorage.setItem(STATS_KEY, JSON.stringify(playerStats)); } catch {}
+}
+function renderStats() {
+  const g = el('stat-games'), w = el('stat-wins'), gu = el('stat-guesses'), st = el('stat-streak');
+  if (g) g.textContent = String(playerStats.games);
+  if (w) w.textContent = String(playerStats.wins);
+  if (gu) gu.textContent = String(playerStats.guesses);
+  if (st) st.textContent = String(playerStats.bestStreak);
+}
 
 // ---- Client State ----
 const state = {
@@ -360,6 +389,7 @@ function initStaticUI() {
 
   updateMuteIcon();
   renderHomeAvatar();
+  renderStats();
   startRoomsPolling();
 
   const params = new URLSearchParams(window.location.search);
@@ -444,6 +474,7 @@ document.querySelectorAll('.cycle-btn').forEach((btn) => {
     saveAvatar();
     renderHomeAvatar();
     sound.click();
+    Native.tap();
   });
 });
 
@@ -452,6 +483,7 @@ el('btn-random-avatar').addEventListener('click', () => {
   saveAvatar();
   renderHomeAvatar();
   sound.click();
+  Native.tap();
 });
 
 el('btn-refresh-rooms').addEventListener('click', () => {
@@ -659,22 +691,28 @@ btnAddBot.addEventListener('click', () => {
 });
 
 btnCopyInvite.addEventListener('click', async () => {
-  const url = `${window.location.origin}/?room=${state.roomCode}`;
-  try {
-    await navigator.clipboard.writeText(url);
-    showToast(`Copied invite link: ${url}`, 'success');
-  } catch {
-    showToast(`Share code: ${state.roomCode}`, 'info');
-  }
+  const url = `${window.location.origin === 'https://localhost' || window.location.origin === 'http://localhost' ? 'https://brushblitz.pages.dev' : window.location.origin}/?room=${state.roomCode}`;
+  Native.tap();
+  const result = await Native.shareInvite({
+    title: 'Join my BrushBlitz room!',
+    text: `Draw & guess with me on BrushBlitz! Room code: ${state.roomCode}`,
+    url,
+  });
+  if (result === 'copied') showToast(`Copied invite link: ${url}`, 'success');
+  else if (result === 'failed') showToast(`Share code: ${state.roomCode}`, 'info');
 });
 
 el('btn-play-again').addEventListener('click', () => {
   sound.click();
+  Native.tap();
+  ads.cancelPendingInterstitial();
   socket.emit('start_game');
 });
 
 el('btn-back-lobby').addEventListener('click', () => {
   sound.click();
+  Native.tap();
+  ads.cancelPendingInterstitial();
   socket.emit('return_lobby');
 });
 
@@ -1007,6 +1045,7 @@ socket.on('back_to_lobby', ({ settings, hostId, players }) => {
 });
 
 socket.on('turn_choosing', ({ round, totalRounds, drawerId, drawerName, timeLeft }) => {
+  ads.hideBanner();
   state.gameState = 'choosing';
   state.drawerId = drawerId;
   state.myWord = null;
@@ -1057,6 +1096,7 @@ socket.on('word_choices', ({ words }) => {
 });
 
 socket.on('turn_drawing', ({ round, totalRounds, drawerId, timeLeft, hint, category, allowShapes, canvasTheme }) => {
+  ads.hideBanner();
   state.gameState = 'drawing';
   state.drawerId = drawerId;
   hideAllOverlays();
@@ -1142,6 +1182,7 @@ socket.on('chat_message', (msg) => {
   appendChatMessage(msg);
   if (msg.kind === 'close') {
     sound.closeGuess();
+    Native.warning();
     chatInput.classList.add('pulse-close');
     setTimeout(() => chatInput.classList.remove('pulse-close'), 800);
   }
@@ -1151,6 +1192,11 @@ socket.on('player_guessed', ({ playerId, points, streak }) => {
   sound.correctGuess();
   setTimeout(() => showScorePopup(playerId, points), 80);
   if (playerId === state.selfId) {
+    Native.success();
+    playerStats.guesses++;
+    if ((streak || 1) > playerStats.bestStreak) playerStats.bestStreak = streak || 1;
+    saveStats();
+    renderStats();
     stageBox.classList.add('flash-correct');
     setTimeout(() => stageBox.classList.remove('flash-correct'), 900);
     launchConfetti(55);
@@ -1249,7 +1295,14 @@ socket.on('game_ended', ({ standings, hostId, isPrivate }) => {
 
   overlayGameEnd.classList.remove('hidden');
   sound.victory();
-  ads.maybeShowGameOverInterstitial();
+  Native.success();
+  playerStats.games++;
+  if (standings[0] && standings[0].id === state.selfId) {
+    playerStats.wins++;
+  }
+  saveStats();
+  renderStats();
+  ads.maybeShowGameOverInterstitial(() => state.gameState === 'game_end');
 });
 
 socket.on('kicked', ({ reason }) => {
@@ -1425,10 +1478,16 @@ if (ads.available()) {
       btnRewardHat.disabled = false;
       if (earned) {
         const rareHats = [1, 2, 7, 8, 9, 10, 12, 13, 14, 15];
-        state.avatar.accessory = rareHats[Math.floor(Math.random() * rareHats.length)];
+        const picked = rareHats[Math.floor(Math.random() * rareHats.length)];
+        if (!playerStats.unlockedHats.includes(picked)) {
+          playerStats.unlockedHats.push(picked);
+          saveStats();
+        }
+        state.avatar.accessory = picked;
         saveAvatar();
         renderHomeAvatar();
         sound.victory();
+        Native.success();
         showToast('🎁 Unlocked a rare hat for your avatar!', 'success');
       } else {
         showToast('Ad closed before reward — try again anytime!', 'info');
@@ -1439,5 +1498,53 @@ if (ads.available()) {
     if (state.gameState === 'home') ads.showHomeBanner();
   });
 }
+
+// ---- Native Status Bar, Back Button & Offline Banner ----
+Native.setupStatusBar('#1e318f');
+
+let lastBackPress = 0;
+Native.bindBackButton(() => {
+  // 1. If keyboard/input is focused, close it first
+  if (document.activeElement === chatInput) {
+    chatInput.blur();
+    return;
+  }
+  // 2. If inside a room/match, leave cleanly to Home screen
+  if (state.gameState !== 'home') {
+    ads.cancelPendingInterstitial();
+    socket.emit('leave_room');
+    socket.close();
+    resetToHome();
+    Native.tap();
+    return;
+  }
+  // 3. On Home screen, double-tap Back to exit (standard Play Store behavior)
+  const now = Date.now();
+  if (now - lastBackPress < 2000) {
+    Native.exitApp();
+  } else {
+    lastBackPress = now;
+    showToast('Press back again to exit BrushBlitz', 'info');
+  }
+});
+
+const netBanner = el('net-status-banner');
+function showNetBanner(text, isOnline = false) {
+  if (!netBanner) return;
+  netBanner.textContent = text;
+  netBanner.classList.toggle('online', isOnline);
+  netBanner.classList.remove('hidden');
+  if (isOnline) setTimeout(() => netBanner.classList.add('hidden'), 2200);
+}
+window.addEventListener('offline', () => showNetBanner('⚠️ No internet connection — waiting to reconnect...'));
+window.addEventListener('online', () => {
+  showNetBanner('✅ Back online!', true);
+  refreshPublicRooms();
+});
+socket.on('disconnected', () => {
+  if (state.gameState !== 'home') {
+    showNetBanner('⚠️ Disconnected from room — tap Leave or rejoin with code.');
+  }
+});
 
 initStaticUI();

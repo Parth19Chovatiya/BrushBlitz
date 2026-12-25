@@ -1,5 +1,9 @@
 // Native Google AdMob manager for BrushBlitz (Capacitor Android / iOS).
-// On regular web browsers this safely no-ops so Google AdSense handles web ads.
+// STRICT ZERO-DISTURBANCE GUARANTEE:
+// - Banner ad ONLY appears on the Home screen (never during lobby, choosing, drawing, or chat typing).
+// - Interstitial pop-up ONLY appears on Game Over podium after a short beat so players see who won first.
+// - Never on the first game, capped to once every 3 completed games AND at least 3 minutes apart.
+// - Rewarded ad is 100% optional (user clicks "Watch Ad · Unlock Cool Hat!").
 //
 // BEFORE PUBLISHING TO GOOGLE PLAY STORE:
 // 1. Replace the 3 test unit IDs below with your real AdMob Ad Unit IDs.
@@ -11,7 +15,9 @@ export const ADMOB_CONFIG = {
   BANNER_ID: 'ca-app-pub-3940256099942544/6300978111',       // Android test banner
   INTERSTITIAL_ID: 'ca-app-pub-3940256099942544/1033173712', // Android test interstitial
   REWARDED_ID: 'ca-app-pub-3940256099942544/5224354917',     // Android test rewarded
-  INTERSTITIAL_EVERY_N_GAMES: 2,
+  INTERSTITIAL_EVERY_N_GAMES: 3,
+  INTERSTITIAL_COOLDOWN_MS: 3 * 60 * 1000, // 3 minutes minimum between pop-ups
+  PODIUM_DELAY_MS: 1200, // Let players celebrate the winner before any interstitial
 };
 
 export class AdManager {
@@ -20,9 +26,12 @@ export class AdManager {
     this.plugin = this.isNative ? window.Capacitor?.Plugins?.AdMob : null;
     this.initialized = false;
     this.bannerVisible = false;
+    this.bannerAllowed = false; // Strict guard against late async banner showing during gameplay
     this.gamesCompleted = 0;
+    this.lastInterstitialAt = 0;
     this.interstitialReady = false;
     this.rewardedReady = false;
+    this.pendingInterstitialTimer = null;
   }
 
   available() {
@@ -37,7 +46,7 @@ export class AdManager {
       });
       this.initialized = true;
 
-      // Request EU/UK consent form safely if required
+      // EU/UK GDPR consent form (UMP) safely wrapped
       try {
         const consent = await this.plugin.requestConsentInfo();
         if (consent?.isConsentFormAvailable && consent?.status === 'REQUIRED') {
@@ -55,9 +64,13 @@ export class AdManager {
   }
 
   async showHomeBanner() {
+    this.bannerAllowed = true;
     if (!this.available()) return;
     if (!this.initialized) await this.init();
-    if (this.bannerVisible) return;
+    // Re-check guard in case user entered a game while AdMob was initializing!
+    if (!this.bannerAllowed || this.bannerVisible || document.body.classList.contains('keyboard-open')) {
+      return;
+    }
     try {
       await this.plugin.showBanner({
         adId: ADMOB_CONFIG.BANNER_ID,
@@ -66,6 +79,10 @@ export class AdManager {
         margin: 0,
         isTesting: ADMOB_CONFIG.IS_TESTING,
       });
+      if (!this.bannerAllowed) {
+        await this.plugin.hideBanner().catch(() => {});
+        return;
+      }
       this.bannerVisible = true;
       document.body.classList.add('has-native-banner');
     } catch (err) {
@@ -74,12 +91,22 @@ export class AdManager {
   }
 
   async hideBanner() {
-    if (!this.available() || !this.bannerVisible) return;
+    this.bannerAllowed = false;
+    this.cancelPendingInterstitial();
+    if (!this.available()) return;
+    document.body.classList.remove('has-native-banner');
+    if (!this.bannerVisible) return;
     try {
       await this.plugin.hideBanner();
       this.bannerVisible = false;
-      document.body.classList.remove('has-native-banner');
     } catch {}
+  }
+
+  cancelPendingInterstitial() {
+    if (this.pendingInterstitialTimer) {
+      clearTimeout(this.pendingInterstitialTimer);
+      this.pendingInterstitialTimer = null;
+    }
   }
 
   async preloadInterstitial() {
@@ -95,24 +122,40 @@ export class AdManager {
     }
   }
 
-  async maybeShowGameOverInterstitial() {
+  // Called ONLY on Game Over podium screen — never mid-round!
+  maybeShowGameOverInterstitial(isStillOnPodiumFn) {
     if (!this.available() || !this.initialized) return;
     this.gamesCompleted++;
-    if (this.gamesCompleted % ADMOB_CONFIG.INTERSTITIAL_EVERY_N_GAMES !== 0) {
+
+    const now = Date.now();
+    const hitFrequency =
+      this.gamesCompleted >= ADMOB_CONFIG.INTERSTITIAL_EVERY_N_GAMES &&
+      this.gamesCompleted % ADMOB_CONFIG.INTERSTITIAL_EVERY_N_GAMES === 0;
+    const cooledDown = now - this.lastInterstitialAt >= ADMOB_CONFIG.INTERSTITIAL_COOLDOWN_MS;
+
+    if (!hitFrequency || !cooledDown) {
       if (!this.interstitialReady) this.preloadInterstitial();
       return;
     }
-    try {
-      if (!this.interstitialReady) await this.preloadInterstitial();
-      if (this.interstitialReady) {
-        await this.plugin.showInterstitial();
-        this.interstitialReady = false;
+
+    this.cancelPendingInterstitial();
+    this.pendingInterstitialTimer = setTimeout(async () => {
+      this.pendingInterstitialTimer = null;
+      // Double-check the player is STILL on the podium (didn't jump into a new match!)
+      if (isStillOnPodiumFn && !isStillOnPodiumFn()) return;
+      try {
+        if (!this.interstitialReady) await this.preloadInterstitial();
+        if (this.interstitialReady && (!isStillOnPodiumFn || isStillOnPodiumFn())) {
+          await this.plugin.showInterstitial();
+          this.interstitialReady = false;
+          this.lastInterstitialAt = Date.now();
+        }
+      } catch (err) {
+        console.warn('[AdMob] interstitial error:', err);
+      } finally {
+        this.preloadInterstitial();
       }
-    } catch (err) {
-      console.warn('[AdMob] interstitial error:', err);
-    } finally {
-      this.preloadInterstitial();
-    }
+    }, ADMOB_CONFIG.PODIUM_DELAY_MS);
   }
 
   async preloadRewarded() {

@@ -485,6 +485,57 @@ body.has-native-banner #screen-home {
   gap: 8px;
 }
 
+.player-stats-bar {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.stat-pill {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 6px 4px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.stat-pill strong {
+  font-size: 15px;
+  font-weight: 900;
+  color: #fde047;
+}
+
+.stat-pill span {
+  font-size: 10px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.78);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.net-status-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1200;
+  text-align: center;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #fff;
+  background: #dc2626;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.28);
+}
+
+.net-status-banner.online {
+  background: #16a34a;
+}
+
 .home-info-grid {
   width: 100%;
   display: grid;
